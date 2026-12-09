@@ -1,0 +1,2 @@
+include verification/check-policy.py
+include LICENSE
