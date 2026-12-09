@@ -47,3 +47,21 @@ checks the source on Python 3.13 and 3.15; the package requires Python 3.12+.
 ## License / Giấy phép
 
 MIT. This repository is source-only; the package is not published to PyPI.
+
+## CodeRabbit (optional / tùy chọn)
+
+This repository is configured for manual reviews only. If the CodeRabbit GitHub
+App has access to this repository, use `@coderabbitai review` on a ready PR.
+Do not grant access to other repositories or enable paid or automatic features
+for this setup. This configuration is not a required merge check.
+
+Chỉ gọi review thủ công bằng `@coderabbitai review` trên PR không còn draft.
+Việc cấp quyền cho app chỉ áp dụng riêng repo này; không bật gói trả phí hay tự
+duyệt, sửa hoặc chặn PR. Cấu hình trong repo không tự cấp quyền cho app.
+
+Run `python verification/coderabbit/check_policy.py` to verify the declared
+policy. The checker, copied from Agent Ops at `4a46498ac9db971dfd2622f83a243b2435e21128`,
+covers 64 modeled event combinations and six formatting variants, and rejected
+seven negative controls. It does not test the service, GitHub permissions, or
+the delivery of a real review. / Bộ kiểm chứng chỉ xác nhận chính sách khai báo,
+không xác nhận quyền app hay hành vi thực tế của dịch vụ.
