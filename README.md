@@ -65,3 +65,52 @@ covers 64 modeled event combinations and six formatting variants, and rejected
 seven negative controls. It does not test the service, GitHub permissions, or
 the delivery of a real review. / Bộ kiểm chứng chỉ xác nhận chính sách khai báo,
 không xác nhận quyền app hay hành vi thực tế của dịch vụ.
+
+## Reason-specific verification extension (2026-12-27)
+
+Risk L3 (retry invariant verification only). Evaluated base revision
+c8d8284e4ec94f2bef469dc0a178074d1865cf0e, tree
+b1da3f4d5606dab69d37150c9082d9bfcf5b8c65. The production policy is
+unchanged (Git blob fb9d9372055393a70eb568b956b2cb185ca78d46);
+package metadata and existing CI workflow are also unchanged. The
+historical wheel and hosted evidence above retain their original scope.
+
+The existing independent 7,075-case decision model and four fault classes
+are preserved. New literal known-answer controls pair a valid return
+with an exact UnsafeState refusal for each of seven independently specified
+reasons: earlier non-failure predecessor, unknown ledger floor, unknown
+ledger pacing, conflicting floor, conflicting pacing, inconsistent
+checkpoint, and future completion. The cases respect the caller contract
+except for the precise invalid evidence deliberately varied.
+
+A positive case must return the literal value; an invalid case must raise
+UnsafeState with exactly the expected reason. For every reason, the verifier
+changes exactly one real source guard to a permissive condition or changes
+only its refusal message, compiling the resulting pure in-memory policy.
+Both the original and mutant must accept that reason's positive case. A
+disabled-guard mutant must actually return for invalid evidence, and a
+wrong-message mutant must reject with the wrong literal reason. Thus neither
+a crash nor an unrelated assertion is credited as a killed mutant. The four
+historical wrapper mutants now require a typed actual/expected mismatch
+from their intended model section, not arbitrary AssertionError.
+
+Reproduce from the checkout (no package install or network):
+
+    PYTHONPATH=src python verification/check-policy.py
+    PYTHONPATH=src python -O verification/check-policy.py
+
+Exact offline execution receipts on the candidate verification source:
+- Windows Python 3.12.0: normal exit 0; 7,075 bounded cases, four existing
+  mutants, seven valid and seven exact refusal witnesses, 14 actual source
+  mutants all rejected for their intended behavior (no surviving mutant).
+  Optimized mode exit 1, explicit refusal before evaluation; no PASS.
+- WSL Ubuntu-22.04 Python 3.10.12: same observed results and exit codes,
+  supplementary only (below supported Python 3.12+ floor). No supported
+  Python 3.12/3.13/3.15 executable was available in that distribution;
+  separate Ubuntu WSL distribution could not mount its disk. No packages
+  downloaded. Hosted 3.13/3.15 and a new installed-wheel run NOT RUN.
+
+The evidence remains bounded to the normalized pure policy and explicit
+reason witnesses; it does not prove unbounded histories, input
+normalization, atomic dispatch reservation, network or checkpoint storage.
+No production, scanner, CI dispatch, adoption, merge or deployment.
