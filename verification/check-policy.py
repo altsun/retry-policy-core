@@ -119,7 +119,91 @@ def verify(impl=Implementation()):
     compare("timing", "future completion",
             observed(impl.deadline, finished, finished - timedelta(seconds=1), 10), "reject")
     counts["timing"] += 1
+    counts["midnight timing"] = verify_midnight_witnesses(impl)
     return counts
+
+
+def midnight_witnesses():
+    # Literal arithmetic: 23:55 + 10 minutes = 00:05 on the next date.
+    # 05:25Z is 23:55 at UTC-05:30; 05:35Z is 00:05 on its next local date.
+    # These expected instants do not come from retry_deadline or its model.
+    negative_half_hour = timezone(timedelta(hours=-5, minutes=-30))
+    return (
+        (
+            "UTC date boundary",
+            datetime(2026, 12, 10, 23, 55, tzinfo=timezone.utc),
+            10,
+            datetime(2026, 12, 11, 0, 5, tzinfo=timezone.utc),
+            (
+                ("before", datetime(2026, 12, 11, 0, 4, 59, tzinfo=timezone.utc), False),
+                ("exact", datetime(2026, 12, 11, 0, 5, tzinfo=timezone.utc), True),
+                ("after", datetime(2026, 12, 11, 0, 5, 1, tzinfo=timezone.utc), True),
+            ),
+        ),
+        (
+            "UTC-05:30 local date boundary",
+            datetime(2026, 12, 11, 5, 25, tzinfo=timezone.utc),
+            10,
+            datetime(2026, 12, 11, 5, 35, tzinfo=timezone.utc),
+            (
+                (
+                    "before",
+                    datetime(2026, 12, 11, 0, 4, 59, tzinfo=negative_half_hour),
+                    False,
+                ),
+                (
+                    "exact",
+                    datetime(2026, 12, 11, 0, 5, tzinfo=negative_half_hour),
+                    True,
+                ),
+                (
+                    "after",
+                    datetime(2026, 12, 11, 0, 5, 1, tzinfo=negative_half_hour),
+                    True,
+                ),
+            ),
+        ),
+    )
+
+
+def verify_midnight_witnesses(impl=Implementation()):
+    checks = 0
+    for name, finished, delay, expected_deadline, observations in midnight_witnesses():
+        for position, now, expected_eligible in observations:
+            actual_deadline = impl.deadline(finished, now, delay)
+            compare(
+                "midnight timing",
+                (name, position),
+                (actual_deadline, now >= actual_deadline),
+                (expected_deadline, expected_eligible),
+            )
+            checks += 1
+    return checks
+
+
+def verify_midnight_negative_control():
+    real = Implementation()
+    mutant = replace(
+        real,
+        deadline=lambda finished, now, delay: real.deadline(
+            finished, now, delay - 1
+        ),
+    )
+    try:
+        verify_midnight_witnesses(mutant)
+    except Mismatch as mismatch:
+        expected_deadline, expected_eligible = mismatch.expected
+        actual_deadline, actual_eligible = mismatch.actual
+        if (
+            mismatch.section != "midnight timing"
+            or mismatch.case != ("UTC date boundary", "before")
+            or actual_deadline != expected_deadline - timedelta(minutes=1)
+            or expected_eligible
+            or not actual_eligible
+        ):
+            raise AssertionError("Early-retry mutant failed for an unrelated reason") from mismatch
+        return 1
+    raise AssertionError("Early-retry mutant survived the midnight timing witnesses")
 
 
 def verify_negative_controls():
@@ -260,3 +344,4 @@ if __name__ == "__main__":
     cases, mutants = verify_reason_controls()
     print(f"{cases} valid reason witnesses; {cases} exact refusal witnesses; "
           f"{mutants} actual reason-specific source mutants rejected")
+    print(f"{verify_midnight_negative_control()} early-retry midnight mutant rejected for its timing mismatch")
