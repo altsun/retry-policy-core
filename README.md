@@ -36,9 +36,10 @@ python -I verification/check-policy.py
 The checker enumerates 7,081 bounded cases: normalized attempt states
 (518), immutable options (6,480), checkpoint classification (64), and
 retry-time cases (19). The six added retry-time witnesses cover one second
-before, exactly at, and one second after a literal UTC midnight deadline and a
-literal UTC−05:30 local-midnight deadline. A one-minute-early mutant must fail
-on the UTC boundary's pre-deadline case. The checker must reject four
+before, exactly at, and one second after two literal deadlines: one just after
+a UTC date rollover and one just after the local date rollover at UTC−05:30.
+A one-minute-early mutant must fail on the UTC boundary's pre-deadline case.
+The checker must reject four
 intentionally faulty versions:
 attempt four, discarded stored options, mismatched checkpoints, and early
 retry. This demonstrates the declared finite model, not all Python inputs,
