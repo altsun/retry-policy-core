@@ -150,3 +150,5 @@ not establish compatibility across every supported Python version, prove
 hosted CI behaviour, or replace tests of application-level persistence,
 scheduling, and atomic dispatch. The build also requires setuptools and
 wheel to be available locally.
+ 
+Source commit: "0dc29a51d47a1bc1a560635e5122431faacd37c0"
