@@ -114,3 +114,39 @@ The evidence remains bounded to the normalized pure policy and explicit
 reason witnesses; it does not prove unbounded histories, input
 normalization, atomic dispatch reservation, network or checkpoint storage.
 No production, scanner, CI dispatch, adoption, merge or deployment.
+
+
+
+## Installed-wheel verification
+
+Run from the repository root:
+
+```powershell
+python verification/check-installed-wheel.py
+```
+
+The verifier builds the wheel using locally available build tools, without
+package-index access or build isolation. It creates a fresh virtual environment,
+installs only the locally built wheel, and runs isolated checks from outside
+the source checkout.
+
+The checks verify the installed package's import location and version,
+representative retry-policy behaviour, and rejection of inconsistent
+checkpoint evidence. The existing policy verification suite is also run
+against the installed environment.
+
+Evidence from the Windows Python 3.13.3 run:
+- Offline wheel build: exit 0.
+- Offline wheel installation: exit 0.
+- Installed-wheel behavioural checks: passed.
+- Existing policy verification suite: passed.
+- Overall process: exit 0.
+
+The wheel SHA-256 is printed for each run. It identifies that particular
+build artifact and should not be treated as a permanent digest across builds.
+
+This verifies the tested wheel on the recorded local environment. It does
+not establish compatibility across every supported Python version, prove
+hosted CI behaviour, or replace tests of application-level persistence,
+scheduling, and atomic dispatch. The build also requires setuptools and
+wheel to be available locally.

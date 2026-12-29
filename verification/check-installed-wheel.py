@@ -1,30 +1,33 @@
+
 """Verify the built wheel in an isolated, offline environment."""
 
-import importlib.metadata
+import hashlib
 import os
 from pathlib import Path
 import subprocess
 import sys
-import sysconfig
 import tempfile
 import textwrap
 import venv
 
 
 ROOT = Path(__file__).resolve().parents[1]
-PACKAGE = "altsun-retry-policy"
 WHEEL = "altsun_retry_policy-0.1.0-py3-none-any.whl"
 
 
 def run(command, *, cwd):
-    print("+", " ".join(map(str, command)))
-    subprocess.run(command, cwd=cwd, check=True)
+    print("+", " ".join(map(str, command)), flush=True)
+    result = subprocess.run(command, cwd=cwd, check=False)
+    print(f"Exit code: {result.returncode}", flush=True)
+
+    if result.returncode != 0:
+        raise subprocess.CalledProcessError(result.returncode, command)
 
 
 def main():
-    # The build must use tools already available locally.
-    import setuptools
-    import wheel
+    # Build tools must already be available locally.
+    import setuptools  # noqa: F401
+    import wheel  # noqa: F401
 
     with tempfile.TemporaryDirectory(prefix="retry-wheel-") as temporary:
         work = Path(temporary)
@@ -49,6 +52,13 @@ def main():
         if len(wheels) != 1 or wheels[0].name != WHEEL:
             raise RuntimeError(f"Unexpected wheel output: {wheels}")
 
+        wheel_path = wheels[0]
+        digest = hashlib.sha256(wheel_path.read_bytes()).hexdigest()
+
+        print(f"Python version: {sys.version.split()[0]}")
+        print(f"Wheel: {wheel_path.name}")
+        print(f"Wheel SHA-256: {digest}")
+
         # Create a fresh environment and install only the local wheel.
         venv.EnvBuilder(with_pip=True).create(environment)
 
@@ -60,15 +70,15 @@ def main():
         run(
             [
                 str(python), "-m", "pip", "install",
-                "--no-index", "--no-deps", str(wheels[0]),
+                "--no-index", "--no-deps", str(wheel_path),
             ],
             cwd=outside,
         )
 
+        # Run behavioural checks against the installed wheel.
         # -I ignores PYTHONPATH and the current working directory.
-        # The process also runs outside the source checkout.
         smoke_test = textwrap.dedent("""
-            from datetime import datetime, timezone
+            from datetime import datetime, timedelta, timezone
             from pathlib import Path
             import importlib.metadata
             import sysconfig
@@ -114,7 +124,7 @@ def main():
             now = datetime.now(timezone.utc)
             check(
                 policy.retry_deadline(now, now, 10)
-                == now.replace() + __import__("datetime").timedelta(minutes=10),
+                == now + timedelta(minutes=10),
                 "Retry deadline failed",
             )
 
@@ -128,35 +138,16 @@ def main():
             else:
                 raise RuntimeError("Invalid checkpoint evidence was accepted")
 
-            print("PASS: installed wheel verified")
+            print("PASS: installed wheel behavioural checks")
             print(f"Imported from: {installed}")
         """)
 
-        # Confirm that Python imports the installed distribution.
-        origin_check = """
-from pathlib import Path
-import importlib.metadata
-import sysconfig
-import altsun_retry_policy as policy
-
-installed = Path(policy.__file__).resolve()
-site_packages = Path(sysconfig.get_paths()["purelib"]).resolve()
-
-assert installed.is_relative_to(site_packages), (
-    f"Imported outside site-packages: {installed}"
-)
-
-assert importlib.metadata.version("altsun-retry-policy") == "0.1.0"
-
-print(f"PASS: imported installed package from {installed}")
-"""
-
         run(
-            [str(python), "-I", "-c", origin_check],
+            [str(python), "-I", "-c", smoke_test],
             cwd=outside,
         )
 
-        # Run the full existing verification suite against that installation.
+        # Run the existing full verification suite against the installation.
         run(
             [
                 str(python),
