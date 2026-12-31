@@ -48,11 +48,14 @@ Conflicting coverage floors for report
 
 ## Check the predecessor and deadline
 
-A saved and verified checkpoint must be looked up. If verification was
-skipped after saving, the evidence is inconsistent.
+Check readiness first. If the predecessor was not ready, stop without a
+lookup. Once readiness succeeds, look up a saved and verified checkpoint.
+Saving it but skipping verification leaves inconsistent evidence.
 
 ```pycon
 >>> from altsun_retry_policy import checkpoint_mode
+>>> checkpoint_mode("failure", "success", "success")
+'not-retryable'
 >>> checkpoint_mode("success", "success", "success")
 'required'
 >>> try:
