@@ -11,6 +11,9 @@ from altsun_retry_policy import next_action
 assert next_action([("completed", "failure")], start=False) == ("check-retry", 2)
 ```
 
+[Run the offline examples](EXAMPLES.md) for attempt history, immutable options,
+checkpoints and retry deadlines.
+
 **Caller contract.** Supply normalized, contiguous history of zero to three
 attempts; previously validated options; normalized checkpoint states; and
 comparable, timezone-aware timestamps. An action from this library does not
