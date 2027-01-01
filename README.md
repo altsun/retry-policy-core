@@ -99,6 +99,34 @@ Reproduce from the checkout (no package install or network):
     PYTHONPATH=src python verification/check-policy.py
     PYTHONPATH=src python -O verification/check-policy.py
 
+In PowerShell, from the checkout root in a clean shell with Python 3.12+ on
+`PATH`, run the same checker as follows. The previous `PYTHONPATH` is restored
+(or removed if it was unset), including when a command fails.
+
+```powershell
+& {
+    $savedPythonPath = $env:PYTHONPATH
+    try {
+        $env:PYTHONPATH = (Resolve-Path .\src).Path
+        python verification/check-policy.py
+        "Normal exit: $LASTEXITCODE"
+        python -O verification/check-policy.py
+        "Optimized exit: $LASTEXITCODE"
+    } finally {
+        $env:PYTHONPATH = $savedPythonPath
+    }
+}
+```
+
+Expect the normal run to pass (exit 0). The optimized run must refuse with
+`Verification requires Python assertions (no -O)` (exit 1), not report a PASS.
+
+**Tiếng Việt.** Trong PowerShell, chạy đoạn lệnh trên từ thư mục gốc của
+checkout, với Python 3.12+ trên `PATH`. Giá trị `PYTHONPATH` ban đầu được khôi
+phục (hoặc xóa nếu trước đó chưa được đặt), kể cả khi lệnh thất bại. Lần chạy
+thường phải PASS (mã thoát 0); lần chạy với `-O` phải từ chối vì cần assertions
+(mã thoát 1), không được báo PASS.
+
 Exact offline execution receipts on the candidate verification source:
 - Windows Python 3.12.0: normal exit 0; 7,075 bounded cases, four existing
   mutants, seven valid and seven exact refusal witnesses, 14 actual source
