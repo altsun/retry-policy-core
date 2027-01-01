@@ -67,6 +67,27 @@ def main():
         else:
             python = environment / "bin" / "python"
 
+        # Negative control: before installation the package must be absent.
+        # Only a ModuleNotFoundError naming the package itself is accepted.
+        absent_test = textwrap.dedent("""
+            try:
+                import altsun_retry_policy as policy
+            except ModuleNotFoundError as error:
+                if error.name != "altsun_retry_policy":
+                    raise
+                print("PASS: package is not importable before installation")
+            else:
+                raise SystemExit(
+                    "FAIL: importable before installation from "
+                    f"{list(getattr(policy, '__path__', []))}"
+                )
+        """)
+
+        run(
+            [str(python), "-I", "-c", absent_test],
+            cwd=outside,
+        )
+
         run(
             [
                 str(python), "-m", "pip", "install",
