@@ -1,9 +1,9 @@
-
 """Verify the built wheel in an isolated, offline environment."""
 
 import hashlib
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -24,10 +24,24 @@ def run(command, *, cwd):
         raise subprocess.CalledProcessError(result.returncode, command)
 
 
+def inventory(root):
+    """Record every file (with its hash) and folder, except Git's own."""
+    return {
+        path.relative_to(root).as_posix(): (
+            hashlib.sha256(path.read_bytes()).hexdigest()
+            if path.is_file() else "dir"
+        )
+        for path in root.rglob("*")
+        if ".git" not in path.relative_to(root).parts
+    }
+
+
 def main():
     # Build tools must already be available locally.
     import setuptools  # noqa: F401
     import wheel  # noqa: F401
+
+    before = inventory(ROOT)
 
     with tempfile.TemporaryDirectory(prefix="retry-wheel-") as temporary:
         work = Path(temporary)
@@ -38,6 +52,18 @@ def main():
         wheel_dir.mkdir()
         outside.mkdir()
 
+        # Build from a temporary copy so build/ and egg-info never
+        # appear in the checkout.
+        source = work / "source"
+        shutil.copytree(
+            ROOT,
+            source,
+            ignore=shutil.ignore_patterns(
+                ".git", ".venv", "venv", "build", "dist",
+                "*.egg-info", "__pycache__",
+            ),
+        )
+
         # Build without package-index access or build isolation.
         run(
             [
@@ -45,7 +71,7 @@ def main():
                 "--no-index", "--no-deps", "--no-build-isolation",
                 "--wheel-dir", str(wheel_dir), ".",
             ],
-            cwd=ROOT,
+            cwd=source,
         )
 
         wheels = list(wheel_dir.glob("*.whl"))
@@ -84,7 +110,7 @@ def main():
         """)
 
         run(
-            [str(python), "-I", "-c", absent_test],
+            [str(python), "-I", "-B", "-c", absent_test],
             cwd=outside,
         )
 
@@ -164,7 +190,7 @@ def main():
         """)
 
         run(
-            [str(python), "-I", "-c", smoke_test],
+            [str(python), "-I", "-B", "-c", smoke_test],
             cwd=outside,
         )
 
@@ -173,10 +199,21 @@ def main():
             [
                 str(python),
                 "-I",
+                "-B",
                 str(ROOT / "verification" / "check-policy.py"),
             ],
             cwd=outside,
         )
+
+    after = inventory(ROOT)
+    print(f"Source entries before: {len(before)}, after: {len(after)}")
+    if after != before:
+        changed = sorted(
+            name for name in before.keys() | after.keys()
+            if before.get(name) != after.get(name)
+        )
+        raise RuntimeError(f"Source checkout changed: {changed}")
+    print("PASS: source checkout unchanged")
 
 
 if __name__ == "__main__":
