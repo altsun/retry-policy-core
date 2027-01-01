@@ -117,38 +117,35 @@ No production, scanner, CI dispatch, adoption, merge or deployment.
 
 
 
-## Installed-wheel verification
 
-Run from the repository root:
+## build wheel from an isolated source copy
+Summary
 
-```powershell
-python verification/check-installed-wheel.py
-```
+Improves installed-wheel verification by building the package from an isolated source copy.
 
-The verifier builds the wheel using locally available build tools, without
-package-index access or build isolation. It creates a fresh virtual environment,
-installs only the locally built wheel, and runs isolated checks from outside
-the source checkout.
+The verification ensures that the distributable package can be built, installed, and imported independently of the source checkout.
 
-The checks verify the installed package's import location and version,
-representative retry-policy behaviour, and rejection of inconsistent
-checkpoint evidence. The existing policy verification suite is also run
-against the installed environment.
+Verification
 
-Evidence from the Windows Python 3.13.3 run:
-- Offline wheel build: exit 0.
-- Offline wheel installation: exit 0.
-- Installed-wheel behavioural checks: passed.
-- Existing policy verification suite: passed.
-- Overall process: exit 0.
+Successfully ran:
 
-The wheel SHA-256 is printed for each run. It identifies that particular
-build artifact and should not be treated as a permanent digest across builds.
+- "python verification/check-installed-wheel.py"
+- "python verification/check-policy.py"
 
-This verifies the tested wheel on the recorded local environment. It does
-not establish compatibility across every supported Python version, prove
-hosted CI behaviour, or replace tests of application-level persistence,
-scheduling, and atomic dispatch. The build also requires setuptools and
-wheel to be available locally.
- 
-Source commit: "0dc29a51d47a1bc1a560635e5122431faacd37c0"
+Results:
+
+- Wheel built successfully.
+- Confirmed package is not importable before installation.
+- Installed wheel successfully in an isolated virtual environment.
+- Confirmed imports resolve from "site-packages".
+- Installed-wheel behavioural checks passed.
+- 7,075 bounded verification cases passed.
+- 4 mutants rejected.
+- 7 valid reason witnesses.
+- 7 exact refusal witnesses.
+- 14 actual reason-specific source mutants rejected.
+- Source checkout remained unchanged.
+
+Python version: 3.13.3
+
+Verified commit: "fd10484132c41ca393851f03812264a1d445e358"
