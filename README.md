@@ -114,3 +114,38 @@ The evidence remains bounded to the normalized pure policy and explicit
 reason witnesses; it does not prove unbounded histories, input
 normalization, atomic dispatch reservation, network or checkpoint storage.
 No production, scanner, CI dispatch, adoption, merge or deployment.
+
+
+
+
+## build wheel from an isolated source copy
+Summary
+
+Improves installed-wheel verification by building the package from an isolated source copy.
+
+The verification ensures that the distributable package can be built, installed, and imported independently of the source checkout.
+
+Verification
+
+Successfully ran:
+
+- "python verification/check-installed-wheel.py"
+- "python verification/check-policy.py"
+
+Results:
+
+- Wheel built successfully.
+- Confirmed package is not importable before installation.
+- Installed wheel successfully in an isolated virtual environment.
+- Confirmed imports resolve from "site-packages".
+- Installed-wheel behavioural checks passed.
+- 7,075 bounded verification cases passed.
+- 4 mutants rejected.
+- 7 valid reason witnesses.
+- 7 exact refusal witnesses.
+- 14 actual reason-specific source mutants rejected.
+- Source checkout remained unchanged.
+
+Python version: 3.13.3
+
+Verified commit: "fd10484132c41ca393851f03812264a1d445e358"
