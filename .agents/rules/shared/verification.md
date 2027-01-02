@@ -78,6 +78,39 @@
   use production data, secrets, paid APIs, or trigger deployments without
   explicit authorization. This policy grants no new execution or write rights.
 
+## Visible UI changes and screenshot evidence
+
+- Every PR with a visible UI change MUST include a paired BEFORE and AFTER
+  screenshot for each representative affected scenario. BEFORE is captured
+  from the actual current reviewed base revision; AFTER from the final PR
+  HEAD. Show the visible difference, using the same representative viewport,
+  browser, theme, synthetic application state and locale where applicable.
+  Record both full revision SHAs, scenario, browser and viewport, and the
+  theme, state and locale needed to interpret or reproduce the comparison.
+  Attach the pair in the PR or link to immutable, reviewable evidence.
+  A changed HEAD, base or relevant capture assumption requires reassessment;
+  do not present stale or mismatched captures as current evidence.
+- Use isolated synthetic data only. Never expose real or private user data,
+  private screenshots, credentials or secrets in visual evidence. Do not use
+  paid APIs, access production or trigger a live deployment to collect it.
+  This requirement grants no new execution, capture or disclosure rights.
+- The only screenshot exception for a UI change is a purely non-visible
+  accessibility change. Record an explicit justification that no visual
+  behavior changes and provide actual scoped accessibility/behavior tests.
+  A mixed patch with any visible change still needs BEFORE and AFTER pairs;
+  an accessibility label alone is not an exception. A change with no UI
+  impact may be recorded as not applicable with a reason.
+- When classification is unclear, capture is unavailable, required evidence
+  is incomplete or no exception applies, keep merge on HOLD; request an
+  explicit owner exception where permitted by the governing policy. Record
+  its scope and rationale; never report missing evidence as PASS or override
+  mandatory protections, privacy, cost or production constraints.
+- Screenshot evidence supplements, never replaces, applicable tests, formal
+  verification or independent review. The responsible agent and the independent
+  reviewer MUST check the relevant paired evidence or documented non-visible
+  accessibility exception, exact revisions, conditions, visible change and
+  limitations before recommending merge.
+
 ## Verification evidence reuse and deduplication
 
 - Verification methods are complementary and may overlap across scope, purpose,
@@ -103,11 +136,21 @@
 
 - Every agent-managed PR MUST have an independent reviewer before a merge
   recommendation or merge, at the applicable risk level. The reviewer must not
-  be the patch author. Use the model designated by the owner or governing
-  policy for that scope (currently `gpt-6.2-astra` for Mana). If the designated
-  model or independent review is unavailable, stop and report the blocker;
-  never silently substitute a different model or self-review. An exception
-  requires explicit owner approval where the governing policy permits it.
+  be the patch author. Use the reviewer model designated by the owner or
+  governing policy for the creating agent, identified by its stable
+  `agent:<slug>` attribution, in the Reviewer designations section generated
+  from `catalog/agents.yaml`. An agent not listed there uses the designated
+  default reviewer model. If no reviewer model is designated for that agent,
+  the designated model is unavailable, or independent review is unavailable,
+  stop and report the blocker; never silently substitute a different model or
+  self-review. An exception requires explicit owner approval where the
+  governing policy permits it.
+- Independence means a separate reviewer run that did not author or edit the
+  patch and has its own context the author cannot steer. The reviewer must
+  inspect the full current patch, evidence and callers itself. A separate
+  invocation using the same model family as the author is permitted when the
+  governing policy designates that model for the role; record the observed
+  reviewer model ID. Author restatement or self-review never qualifies.
 - Verify the full current PR HEAD SHA, base SHA, changed paths and relevant
   callers, dependencies and assumptions before reviewing. Map the risk level,
   affected invariants and source scope to versioned evidence. Check applicable
@@ -134,14 +177,64 @@
   keep merge on HOLD. Independent review never replaces required CI, scanners,
   protections or owner authority, and grants no new execution or write rights.
 
-Review comment template (use exact values; omit nothing required by scope):
+Review comment template (English; use exact values; omit nothing required by
+scope). The responsible agent and the independent reviewer use the same format.
+Identify the actual reviewer and observed model ID; write `unknown` if the
+model is not observed. Author/self-review is not independent review and cannot
+satisfy the independent reviewer requirement above.
 
-- Reviewer identity/model and independence:
-- PR / full HEAD SHA / reviewed base SHA / risk level:
-- Reviewed paths, affected invariants, dependencies and assumptions:
-- Versioned evidence paths, commands/results, oracle, controls and limits:
-- Findings (severity, location, trigger, impact) / unresolved or NOT RUN:
-- Verdict: APPROVE (named scope) or BLOCK (reason); remaining merge HOLD:
+Use one numbered item for EACH finding, beginning with its colored severity
+circle and explicit priority before the finding title. Use these pairs
+consistently (the text label remains meaningful without color):
+
+- 🔴 P0 — Critical
+- 🟠 P1 — High
+- 🟡 P2 — Medium
+- ⚪ P3 — Low
+
+Severity communicates impact, not review authority. Distinguish confirmed
+defects from unverified concerns; do not make every low-severity finding a
+blocker or approve unresolved material findings. Use `None in reviewed scope`
+only when no findings were identified in the reviewed scope; this does not
+mean unexecuted checks passed. Record NOT RUN and NOT APPLICABLE separately,
+with reasons, and keep remaining CI, owner or infrastructure gates separate
+from findings about the patch.
+
+Copy this format and replace placeholders; remove unused example finding
+items, use the matching circle/priority pair for each actual finding, and
+number multiple findings in severity order:
+
+```markdown
+### Review — APPROVE or BLOCK (named scope and reason)
+- Reviewer: <identity> | Model: <observed ID or unknown>
+- Independence: <independent of patch author / author or self-review>
+- PR: <owner/repo#number> | HEAD: <full SHA> | Base: <full SHA>
+- Risk: <L1–L4 and rationale>
+- Scope: <paths, callers, invariants, dependencies, assumptions, exclusions>
+
+#### Findings
+1. 🔴 P0 — <finding title> | <confirmed / unverified concern>
+   - Location: <file/path:line or exact evidence location>
+   - Trigger and evidence: <reproduction or supporting evidence>
+   - Impact: <who or what is affected, and how>
+   - Action: <specific correction or evidence needed>
+<repeat for each actual finding using its own circle/priority; if none, write:
+None in reviewed scope>
+
+#### Verification and limits
+- Evidence: <versioned paths, exact revision, commands/results, oracle, controls>
+- NOT RUN / NOT APPLICABLE: <checks and reasons, or explicitly none>
+- Limitations: <scope, assumptions and unverified behavior>
+
+#### Verdict and remaining gates
+- Verdict: <APPROVE (named scope) or BLOCK (reason)>
+- Merge HOLD / remaining gates: <material findings, CI, owner, infrastructure
+  or other applicable checks; explicitly distinguish missing from passed>
+```
+
+An APPROVE comment is neither overall security PASS nor merge or deploy
+authorization. Existing risk, evidence, UI screenshot and fail-closed
+merge requirements above and below remain applicable.
 
 ## Merge gate (fail closed)
 
@@ -153,3 +246,95 @@ Review comment template (use exact values; omit nothing required by scope):
 - Include verification evidence and any limitations in the PR description or
   linked versioned artifacts. Review/CI success alone is not proof. Do not merge,
   deploy, or change project configuration solely because verification passed.
+
+## Contributor HOLD follow-up and maintainer handoff
+
+- Apply this rule only to an open external-contributor PR in an active,
+  owner-controlled repository that adopts this policy and is maintained by
+  the owner. It must be on an evidenced, current-HEAD merge HOLD with a
+  specific, actionable change the contributor can reasonably make. An
+  intentional draft, an owner/maintainer action, infrastructure-only or CI-only failure,
+  outage or pending check, reviewer/scanner quota, fork authorization, unknown
+  cause, or agreed hold/extension is not contributor inactivity. Do not treat
+  an automated status, an old review, or absence of a commit as proof of
+  abandonment. If scope, contributor responsibility or evidence is unknown,
+  report the blocker; no inactivity action.
+- Maintain an episode record for the exact repository, PR number, current
+  full HEAD SHA, actionable HOLD finding and notice link/time, observation
+  of the last HEAD transition, adoption time, and current owner/contributor
+  disposition. Use actual UTC observation times and the platform timestamp
+  of the public, actionable HOLD notice; do not backdate, use author/committer
+  timestamps as activity evidence, or infer a missing history. Start the
+  first clock at the later of that verified notice and the last observed
+  HEAD change, no earlier than policy adoption. If the earlier history is
+  incomplete, start only from a new complete, current observation/notice.
+  A new HEAD stops the old episode: re-review it before establishing a
+  fresh actionable HOLD and clock. Preserve past episode receipts; do not
+  use an earlier SHA or a prior reminder to accelerate a new episode.
+- After at least seven elapsed 24-hour days (168 hours) of the eligible
+  current HOLD episode without a new HEAD, re-read the complete current PR,
+  head, review/check state, contributor discussion/timeline, applicable
+  exceptions and any competing work. Verify authority to communicate and
+  record one courteous public English reminder for that exact HEAD, linking
+  the actionable finding and offering the contributor seven more elapsed
+  days to update or communicate their plan. State clearly that if neither
+  happens, the maintainer may take over the work. Ask about blockers and
+  availability without blame. Do not expose private details or ask for
+  credentials. A draft message, queued request or failed delivery does not
+  start the grace period. Record the actual posted comment link, exact HEAD
+  and platform timestamp; do not send duplicate reminders for that episode.
+  If a write or previous reminder is ambiguous, reconcile the complete
+  current discussion before any further attempt; do not blindly retry.
+- Allow seven further elapsed 24-hour days (168 hours) from that actual
+  posted reminder, not from the first HOLD or a planned reminder, while the
+  exact observed HEAD remains unchanged. During either period, a new commit
+  invalidates the old inactivity clock; credible evidence of ongoing work,
+  an agreed extension, a contributor response requesting coordination or an
+  unrelated blocker suspends inactivity action. Record an agreed review
+  date where appropriate. On new activity or expiry of an extension,
+  reassess the actual state and contributor plan; establish a fresh eligible
+  episode only with a current actionable notice and complete evidence. Do
+  not race a contributor who is still working or use this rule to punish
+  someone for an unavailable check.
+- After the full grace period, only if a fresh complete recheck confirms
+  continued eligibility, unchanged HEAD, actual reminder, no active intent,
+  no approved extension or other blocker, and no competing work, the
+  maintainer may take over the actionable scope under existing owner
+  authorization. Record who takes over, the exact original HEAD and links.
+  Coordinate before writing: preserve the contributor's branch, commits,
+  author/co-author records, license/copyright and credit; never push to or
+  delete their refs, force-push, re-sign or impersonate them. Use an ordinary
+  separately authorized maintainer branch and PR (linking the original
+  contribution and preserving its attribution) rather than taking over
+  their branch. Re-check for renewed activity immediately before any write
+  or handoff action; if a contributor returns, stop and coordinate, and
+  give a clear path to resume or reopen the work with credit.
+- A handoff is not a merge approval, security finding, automatic PR closure,
+  deletion or permission change. Do not close the original merely to reclaim
+  the task; closure requires separate explicit owner scope and a documented
+  coordinated handoff with the original work preserved, a link to its
+  successor and a path to reopen if appropriate. Do not close or dispose
+  of a contributor's branch automatically. All normal independent review,
+  evidence, signing, required checks and fail-closed merge gate requirements
+  still apply to any successor PR. If authority, history or current state
+  is missing or stale, retain the PR and report the blocker. This rule grants
+  no new right to notify, mutate GitHub, spend credits, dispatch CI, deploy,
+  bypass checks, or perform a takeover/closure without applicable authority.
+
+Reminder example (substitute exact public links and reviewed facts; only
+post under existing authorization):
+
+> Hi! Thanks for the contribution. The PR is still on HOLD for the linked
+> actionable review item at the current HEAD. Are you able to update it or
+> let us know your plan or any blocker in the next seven days? If we do not
+> hear from you or see an update after that period, a maintainer may take
+> over the remaining work, preserving your contribution and credit. Happy
+> to coordinate if you need more time.
+
+The offline contributor HOLD decision model is documented in
+`verification/shared-rule/contributor-hold-handoff/README.md` in Agent Ops.
+For a consumer snapshot, use the Agent Ops revision pinned by its AGENTS.md
+verification-rule reference; the evidence need not exist at a local consumer
+path. The model checks this bounded policy contract. It is not a GitHub
+scheduler or evidence that an actual contributor is inactive, and does not
+authorize a live action.
